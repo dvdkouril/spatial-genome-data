@@ -1,16 +1,13 @@
-# Agent for finding spatial genome datasets
+# Agentic pipeline for spatial genome datasets discovery
 
-Key ideas:
-- search for possible sources of datasets that contain 3D genome models, i.e.,
-  physical simulations of DNA folded in cells
-- start with looking for publications on the topic
-- examine potentially relevant papers: look at content and figures
-- identify data in supplemental materials
-- see if it is possible to download the data
-
-Ultimate goals / ideas:
-- interactive database / explorer for available datasets:
-    - zoomable scatterplot of some form of embedding
+- `search` agent: queries PMC to find papers, varies the keywords, and judges
+  each paper as *relevant* / maybe / irrelevant
+- `dataset` agent: reads the full text of each *relevant* paper, collects its
+  data and code links, and marks each as produced / used / code
+- `inspection` agent: opens the produced dataset links and judges whether the
+  files contain 3D structures, writing notes for the next agent
+- `extraction` agent: writes a marimo notebook that converts the structures to
+  Arrow files for uchimata, and opens a pull request with it
 
 <div align="center">
   
