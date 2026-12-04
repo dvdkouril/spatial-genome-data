@@ -23,58 +23,62 @@
 
 ## How it works
 
-A plain [Pi](https://pi.dev) install does the literature search. It gets its
-task from `instructions.md`, searches Europe PMC with `bin/search.sh`, and
-saves its verdicts with `bin/save.sh` into a SQLite database of papers.
+Each agent is a plain [Pi](https://pi.dev) run with the `einfra/kimi-k3` model
+(`models.json`). Its task comes from an instructions file, and it saves its
+results into its own SQLite database through a save script. The agents form a
+chain: each one reads the previous agent's database (never writes it) and
+works on what is new there.
+
+| agent | instructions | started by | reads | writes |
+|---|---|---|---|---|
+| search | `instructions.md` | `bin/search-round.sh` | Europe PMC | `papers.db` |
+| dataset | `datasets-instructions.md` | `bin/explore.sh` | `papers.db` | `datasets.db` |
+| inspection | `inspection-instructions.md` | `bin/inspect.sh` | `datasets.db` | `inspections.db` |
+| extraction | `extraction-instructions.md` | `bin/extract.sh` | `inspections.db` | `extractions.db` + pull requests |
+
+The search agent runs as one Pi conversation per round. The other three start
+a fresh Pi conversation for every paper or link. After their work, the scripts
+export the databases as CSV to R2 with `bin/publish.sh` (the table above).
+
+To change what an agent does, edit its instructions file.
 
 Files:
-- `models.json`: the e-INFRA LLM provider (`kimi-k3`). The API key is read
-  from the `LLM_API_KEY` environment variable, so the file holds no secret.
-- `instructions.md`: topic, how to search and save, round procedure.
-  Change the agent's behavior here.
-- `bin/search.sh '<query>'`: searches Europe PMC and prints only papers that
-  are not in the database yet, in a compact form.
-- `bin/save.sh batch.json`: checks a JSON array of judged papers and inserts
-  the new ones.
-- `schema.sql`: the `papers` table. `save.sh` creates it if needed.
-- `data/papers.db`: the database (git-ignored).
+- `models.json`: the e-INFRA LLM provider. The API key is read from the
+  `LLM_API_KEY` environment variable, so the file holds no secret.
+- `*instructions.md`: each agent's task, as listed above.
+- `schema.sql`, `datasets-schema.sql`, `inspection-schema.sql`,
+  `extraction-schema.sql`: the agents' databases. The scripts create the tables
+  if needed.
+- `bin/`: the scripts:
+  - `search-round.sh`, `explore.sh`, `inspect.sh`, `extract.sh`: start one
+    agent pass, then publish its database.
+  - `search.sh`, `fulltext.sh`: tools the agents call to search Europe PMC
+    and fetch a paper's full text.
+  - `save.sh`, `save-exploration.sh`, `save-inspection.sh`,
+    `save-extraction.sh`: tools the agents call to save their results.
+  - `publish.sh`: exports database tables as CSV to the R2 bucket.
+- `Dockerfile`: one image for all four agents.
+- `k8s/`: the deployment (see below).
 - `docs/`: architecture notes.
 
-Both scripts use the database at `$PAPERS_DB`. You can run them yourself too.
+## Where it runs
 
-## Run locally
+All four agents run on CERIT Kubernetes as CronJobs from the same image, with
+the databases on one persistent volume (`/data`):
 
-Requires `pi`, `curl`, `jq` and `sqlite3`. Commands are for fish, run from the
-repo root.
+- search (`k8s/cronjob.yaml`): weekly, Mondays 03:00
+- dataset (`k8s/dataset-agent.yaml`): daily, 04:30
+- inspection (`k8s/inspection-agent.yaml`): daily, 05:30
+- extraction (`k8s/extraction-agent.yaml`): daily, 06:30
 
-Once per terminal session:
-```fish
-set -x PI_CODING_AGENT_DIR (pwd)/agent   # use this folder as Pi's config, not ~/.pi/agent
-set -x LLM_API_KEY (grep '^LLM_API_KEY=' agent/.env | cut -d= -f2-)   # key from agent/.env (git-ignored)
-set -x PAPERS_DB (pwd)/agent/data/papers.db
-set -x PATH (pwd)/agent/bin $PATH        # so the agent finds search.sh and save.sh
-mkdir -p agent/data
-```
+The "Build and deploy agent" workflow builds the image and applies `k8s/` on
+every push to `main` that changes `agent/`. The "Publish agent databases"
+workflow exports the databases to R2 on demand. `k8s/setup/` holds the volume
+and helper pods, applied by hand.
 
-Run a round from the empty folder `agent/work/` (git-ignored), so the agent
-has nothing else to explore and its temporary files stay out of the repo
-(interactive, shows every step):
-```fish
-rm -rf agent/work; mkdir agent/work   # start empty; the last run's leftovers stay until here
-cd agent/work
-pi --no-session \
-   --model einfra/kimi-k3 \
-   --append-system-prompt $PI_CODING_AGENT_DIR/instructions.md \
-   "Run today's search round."
-cd -
-```
-
-Add `-p` to run it unattended: it prints only the final summary and exits.
-This is how it will run on Kubernetes.
+The header of each `k8s/*.yaml` shows how to start a pass right away and follow
+its logs.
 
 ## Look at the results
 
-```fish
-sqlite3 $PAPERS_DB "SELECT verdict, count(*) FROM papers GROUP BY verdict"
-```
-For a spreadsheet, open the published `papers.csv` (see the table above).
+Open the CSVs in the table above, e.g. in quak.
