@@ -1,8 +1,8 @@
 # The extraction agent: for dataset links the inspection agent found structures
 # in, writes a marimo notebook that converts them to Arrow and opens one pull
 # request per link (bin/extract.sh). Same image as the other agents; image tag
-# is set by the kustomization. Suspended while we test: it only runs when
-# started by hand, on one link.
+# is set by the kustomization. Daily pass over every link without an extraction
+# yet, oldest first.
 # Run a pass now:  kubectl -n kouril1-ns create job --from=cronjob/extraction-agent manual-extract-1
 # Follow it:       kubectl -n kouril1-ns logs -f job/manual-extract-1
 apiVersion: batch/v1
@@ -10,8 +10,8 @@ kind: CronJob
 metadata:
   name: extraction-agent
 spec:
-  suspend: true                    # no scheduled runs yet
-  schedule: "30 6 * * *"           # placeholder, unused while suspended
+  suspend: false
+  schedule: "30 6 * * *"           # daily 06:30, after the inspection agent starts (05:30)
   timeZone: Europe/Prague
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3    # keep the last finished pods, so their logs stay readable
@@ -19,7 +19,7 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 0              # a failed pass is not retried
-      activeDeadlineSeconds: 86400 # safety net; each link also has its own time limit
+      activeDeadlineSeconds: 82800 # 23h: a pass ends before the next day's starts (Forbid would skip it); each link also has its own time limit
       template:
         spec:
           restartPolicy: Never
@@ -30,7 +30,7 @@ spec:
           containers:
             - name: agent
               image: cerit.io/dvdkouril/paper-agent
-              args: ["extract.sh", "1"]   # one random link without an extraction yet
+              args: ["extract.sh"]   # every link without an extraction yet, oldest first
               env:
                 - name: LLM_API_KEY
                   valueFrom:

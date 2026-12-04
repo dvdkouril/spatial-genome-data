@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One pass of the extraction agent: for dataset links the inspection agent found
-# structures in, and that have no extraction yet (picked at random), one fresh
+# structures in, and that have no extraction yet (oldest first), one fresh
 # Pi conversation writes a marimo notebook into datasets/<folder>/ of a clone
 # of the repository; the folder is pushed to its own branch and a pull request
 # is opened, also when the conversion did not work (as a draft), so the notebook
@@ -37,7 +37,7 @@ while IFS= read -r line; do queue+=("$line"); done < <(sqlite3 -separator $'\t' 
   SELECT rowid, doi, url FROM i.inspections
   WHERE status = 'has_structures'
     AND url NOT IN (SELECT url FROM extractions)
-  ORDER BY random()
+  ORDER BY i.inspections.rowid   -- first in, first out: rowid follows insertion order
   LIMIT $max")
 echo "${#queue[@]} links to convert."
 [[ ${#queue[@]} == 0 ]] && exit 0

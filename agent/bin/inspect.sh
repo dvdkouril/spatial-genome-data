@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One pass of the inspection agent: look at dataset links a paper produced that
-# are not in the inspections database yet, picked at random, one fresh Pi
+# are not in the inspections database yet, oldest first, one fresh Pi
 # conversation per link.
 #   inspect.sh [max links]
 # Reads $DATASETS_DB (never writes it), writes $INSPECTIONS_DB. Each link gets
@@ -39,7 +39,7 @@ while IFS= read -r line; do queue+=("$line"); done < <(sqlite3 -separator $'\t' 
   WHERE role = 'produced'
     AND url NOT IN (SELECT url FROM inspections)
     $not_skipped
-  ORDER BY random()
+  ORDER BY d.datasets.rowid   -- first in, first out: rowid follows insertion order
   LIMIT $max")
 echo "${#queue[@]} links to look at."
 
