@@ -1,0 +1,30 @@
+name: Deploy status app
+
+on:
+  push:
+    branches: [main]
+    paths: # only deploy if the status app changed, or the workflow itself changed
+      - "status/**"
+      - ".github/workflows/deploy-status.yaml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-status
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure kubectl
+        env:
+          KUBECONFIG_DATA: ${{ secrets.KUBECONFIG }}
+        run: |
+          mkdir -p ~/.kube
+          printf '%s' "$KUBECONFIG_DATA" > ~/.kube/config
+          chmod 600 ~/.kube/config
+
+      - name: Apply manifests
+        run: kubectl apply -k status/k8s
