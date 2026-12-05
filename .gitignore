@@ -31,3 +31,6 @@ datasets/*/out/
 __marimo__/
 # except sbif-2021, whose outputs are committed
 !datasets/sbif-2021/out/
+
+# installed JavaScript packages
+node_modules/
