@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spatial genome data</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --fg: #1d1d1f; --muted: #6e6e73; --bg: #fafafa; --card: #fff; --line: #e5e5ea;
+      --run: #0a7cff; --ok: #1f9d55; --fail: #d93025; --idle: #8e8e93;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --fg: #f2f2f7; --muted: #a1a1a6; --bg: #121214; --card: #1c1c1f; --line: #2c2c30; }
+    }
+    body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+    main { max-width: 960px; margin: 0 auto; padding: 2rem 1rem; }
+    h1 { font-size: 1.6rem; margin: 0 0 1.5rem; }
+    h2 { font-size: 1.1rem; margin: 0 0 .25rem; }
+    .muted { color: var(--muted); font-size: .85rem; }
+    #agents { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: .75rem; margin-top: .75rem; }
+    .agent { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .9rem 1rem; }
+    .agent h3 { margin: 0; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; }
+    .state { font-size: .75rem; font-weight: 600; padding: .1rem .5rem; border-radius: 99px; color: #fff; background: var(--idle); }
+    .state.running { background: var(--run); }
+    .state.missing { background: var(--fail); }
+    .agent p { margin: .4rem 0 0; font-size: .85rem; }
+    ul { list-style: none; padding: 0; margin: .6rem 0 0; font-size: .8rem; }
+    li { display: grid; grid-template-columns: .55rem 1fr auto; column-gap: .45rem; align-items: center; padding: .2rem 0; border-top: 1px solid var(--line); }
+    li .note { grid-column: 2 / -1; }
+    .dot { width: .55rem; height: .55rem; border-radius: 50%; }
+    .dot.succeeded { background: var(--ok); }
+    .dot.failed { background: var(--fail); }
+    .dot.running { background: var(--run); }
+    .reason { color: var(--fail); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Spatial genome data</h1>
+
+  <section>
+    <h2>Agents</h2>
+    <div class="muted" id="updated">Loading status…</div>
+    <div id="agents"></div>
+  </section>
+</main>
+
+<script>
+  const API = "https://agent-status-kouril1.dyn.cloud.e-infra.cz/api/status";
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const time = (t) => new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+  const shortTime = (t) => new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+  function duration(from, to) {
+    const min = Math.round((new Date(to ?? Date.now()) - new Date(from)) / 60000);
+    return min < 1 ? "<1m" : min < 60 ? `${min}m` : `${Math.floor(min / 60)}h ${min % 60}m`;
+  }
+
+  function run(r) {
+    const notes = [r.trigger === "manual" && "started by hand", r.reason && `<span class="reason">${esc(r.reason)}</span>`].filter(Boolean);
+    return `<li title="${esc(r.job)}">
+      <span class="dot ${esc(r.result)}"></span>
+      <span>${shortTime(r.startedAt)}</span>
+      <span class="muted">${duration(r.startedAt, r.finishedAt)}</span>
+      ${notes.length ? `<span class="note muted">${notes.join(", ")}</span>` : ""}
+    </li>`;
+  }
+
+  function agent(a) {
+    const current = a.runs?.find((r) => r.result === "running");
+    return `<div class="agent">
+      <h3>${esc(a.step)} <span class="state ${esc(a.state)}">${esc(a.state)}</span></h3>
+      <div class="muted">${a.schedule ? `${esc(a.schedule)} (${esc(a.timeZone ?? "UTC")})` : esc(a.cronjob)}</div>
+      ${current ? `<p>Started ${time(current.startedAt)}, deadline ${time(current.deadlineAt)}</p>` : ""}
+      ${a.lastSuccessfulTime ? `<p>Last success: ${time(a.lastSuccessfulTime)}</p>` : ""}
+      ${a.runs?.length ? `<ul>${a.runs.map(run).join("")}</ul>` : ""}
+    </div>`;
+  }
+
+  async function load() {
+    const updated = document.getElementById("updated");
+    try {
+      const res = await fetch(API);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      document.getElementById("agents").innerHTML = data.agents.map(agent).join("");
+      updated.textContent = `Updated ${time(data.generatedAt)}`;
+    } catch (err) {
+      updated.textContent = `Could not load the agent status (${err.message}).`;
+    }
+  }
+
+  load();
+  setInterval(load, 60_000); // refresh every minute
+</script>
+</body>
+</html>
