@@ -12,11 +12,30 @@ concurrency:
   group: deploy-status
   cancel-in-progress: false
 
+env:
+  IMAGE_NAME: cerit.io/dvdkouril/agent-status
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Log in to Harbor (cerit.io)
+        uses: docker/login-action@v3
+        with:
+          registry: cerit.io
+          username: ${{ secrets.HARBOR_USERNAME }}
+          password: ${{ secrets.HARBOR_CLI_SECRET }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: status
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:${{ github.sha }}
+            ${{ env.IMAGE_NAME }}:latest
 
       - name: Configure kubectl
         env:
@@ -26,5 +45,11 @@ jobs:
           printf '%s' "$KUBECONFIG_DATA" > ~/.kube/config
           chmod 600 ~/.kube/config
 
-      - name: Apply manifests
-        run: kubectl apply -k status/k8s
+      # Wait for the new pod to pass its health check, so a broken image
+      # fails the workflow.
+      - name: Deploy
+        run: |
+          cd status/k8s
+          kustomize edit set image "${IMAGE_NAME}=${IMAGE_NAME}:${GITHUB_SHA}"
+          kubectl apply -k .
+          kubectl rollout status deployment/agent-status -n kouril1-ns --timeout=180s

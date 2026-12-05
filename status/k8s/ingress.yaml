@@ -1,0 +1,27 @@
+# Public HTTPS address of the status server; the certificate comes from
+# Let's Encrypt through cert-manager.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: agent-status
+  annotations:
+    kubernetes.io/ingress.class: nginx-traefik
+    cert-manager.io/cluster-issuer: letsencrypt-gateway
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx-traefik
+  tls:
+    - hosts:
+        - agent-status-kouril1.dyn.cloud.e-infra.cz
+      secretName: agent-status-tls
+  rules:
+    - host: agent-status-kouril1.dyn.cloud.e-infra.cz
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: agent-status
+                port:
+                  number: 80

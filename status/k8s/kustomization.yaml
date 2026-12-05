@@ -6,3 +6,9 @@ namespace: kouril1-ns
 
 resources:
   - rbac.yaml
+  - deployment.yaml
+  - ingress.yaml
+
+images:
+  - name: cerit.io/dvdkouril/agent-status
+    newTag: latest

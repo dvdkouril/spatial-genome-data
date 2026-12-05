@@ -19,5 +19,7 @@ curl localhost:8080/api/status
 ## Deployment
 
 Pushing changes under `status/` to `main` runs
-`.github/workflows/deploy-status.yaml`, which applies `k8s/`. The server runs as
-the `agent-status` ServiceAccount, which can only read jobs and cronjobs.
+`.github/workflows/deploy-status.yaml`, which builds the image and applies
+`k8s/`. Live at https://agent-status-kouril1.dyn.cloud.e-infra.cz/api/status.
+The server runs as the `agent-status` ServiceAccount, which can only read jobs
+and cronjobs.
