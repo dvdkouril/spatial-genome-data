@@ -1,0 +1,28 @@
+# Identity of the status app: may only read jobs and cronjobs in this namespace
+# (no pods, no logs, no secrets).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agent-status
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: agent-status
+rules:
+  - apiGroups: ["batch"]            # Jobs and CronJobs live in the "batch" API group
+    resources: ["jobs", "cronjobs"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: agent-status
+subjects:
+  - kind: ServiceAccount
+    name: agent-status
+    namespace: kouril1-ns
+roleRef:
+  kind: Role
+  name: agent-status
+  apiGroup: rbac.authorization.k8s.io

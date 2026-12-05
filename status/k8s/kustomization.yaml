@@ -1,0 +1,14 @@
+# What the deploy-status workflow applies.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: kouril1-ns
+
+resources:
+  - rbac.yaml
+  - deployment.yaml
+  - ingress.yaml
+
+images:
+  - name: cerit.io/dvdkouril/agent-status
+    newTag: latest
