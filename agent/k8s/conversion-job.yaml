@@ -36,6 +36,8 @@ spec:
                   value: dvdkouril/spatial-genome-data
                 - name: FOLDER_TIMEOUT
                   value: 6h
+                - name: UPLOAD_LIMIT_GB   # larger outputs are not uploaded (failed, "too large ...")
+                  value: "1"
               envFrom:
                 - configMapRef:
                     name: data-bucket  # DATA_PUBLIC_URL

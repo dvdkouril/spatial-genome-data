@@ -26,6 +26,8 @@ spec:
           value: "zou-2016-ff286"
         - name: FOLDER_TIMEOUT
           value: 6h
+        - name: UPLOAD_LIMIT_GB   # larger outputs are not uploaded (failed, "too large ...")
+          value: "1"
         # Not secret; written out because the kustomization's ConfigMaps get hashed names.
         - name: DATA_PUBLIC_URL
           value: https://pub-5c3f8ce35c924114a178c6e929fc3ac7.r2.dev

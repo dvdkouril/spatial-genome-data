@@ -7,7 +7,9 @@
 #   convert-datasets.sh [folder ...]
 # Without folders: every agent-made folder on main (hand-made ones are skipped)
 # whose current notebook has not been converted yet; a failed one is retried
-# after a week, or right away when its notebook changes.
+# after a week, or right away when its notebook changes. A folder whose Arrow
+# files add up to more than $UPLOAD_LIMIT_GB (default 1 GB) is not uploaded and
+# not retried until its notebook changes or it is named on the command line.
 # Writes $CONVERSIONS_DB. Data bucket: $DATA_R2_ENDPOINT, $DATA_R2_BUCKET,
 # $DATA_R2_ACCESS_KEY_ID, $DATA_R2_SECRET_ACCESS_KEY, public at $DATA_PUBLIC_URL.
 # Work files (the clone, downloads, outputs) go into the current directory.
@@ -20,6 +22,8 @@ bucket=${DATA_R2_BUCKET:?set DATA_R2_BUCKET}
 public=${DATA_PUBLIC_URL:?set DATA_PUBLIC_URL, e.g. https://pub-....r2.dev}
 : "${DATA_R2_ACCESS_KEY_ID:?set DATA_R2_ACCESS_KEY_ID}" "${DATA_R2_SECRET_ACCESS_KEY:?set DATA_R2_SECRET_ACCESS_KEY}"
 per_folder=${FOLDER_TIMEOUT:-6h}
+limit_gb=${UPLOAD_LIMIT_GB:-1}
+max_bytes=$(awk -v gb="$limit_gb" 'BEGIN { printf "%.0f", gb * 1e9 }')
 here=$(cd "$(dirname "$0")/.." && pwd)
 work=$(pwd)
 
@@ -59,11 +63,13 @@ fi
 for f in "${candidates[@]}"; do
   hash=$(git -C "$clone" rev-parse --verify --quiet "HEAD:datasets/$f/notebook.py") ||
     { echo "$f: no notebook.py on main, skipped."; continue; }
-  # Done: converted with this notebook, or failed with it in the last week
-  # (a download server can be down for a day; a broken notebook isn't retried daily).
+  # Done: converted with this notebook, too large with it, or failed with it in
+  # the last week (a download server can be down for a day; a broken notebook
+  # isn't retried daily, and a too large one would only be too large again).
   if [[ $# -eq 0 && $(sqlite3 "$db" "SELECT count(*) FROM conversions
                                      WHERE folder = '${f//\'/\'\'}' AND notebook = '$hash'
-                                       AND (status = 'converted' OR converted_at > date('now', '-7 days'))") != 0 ]]; then
+                                       AND (status = 'converted' OR note LIKE 'too large%'
+                                            OR converted_at > date('now', '-7 days'))") != 0 ]]; then
     continue
   fi
   queue+=("$f $hash")
@@ -125,7 +131,11 @@ for line in "${queue[@]}"; do
     count=${#files[@]}
     bytes=$(jq '[.structures[].bytes] | add' "$manifest")
 
-    if data_s3 rm "s3://$bucket/$prefix/manifest.json" &&
+    if ((bytes > max_bytes)); then
+      reason="too large to upload: $count structures, $(awk -v b="$bytes" 'BEGIN { printf "%.1f", b / 1e9 }') GB (limit $limit_gb GB)"
+      record "$folder" "$hash" failed "$count" "$bytes" "$reason" ""
+      echo "Failed: $reason"
+    elif data_s3 rm "s3://$bucket/$prefix/manifest.json" &&
       data_s3 sync "$dir/out" "s3://$bucket/$prefix" --delete \
         --exclude '*' --include '*.arrow' --content-type application/vnd.apache.arrow.file &&
       data_s3 cp "$manifest" "s3://$bucket/$prefix/manifest.json" --content-type application/json; then
