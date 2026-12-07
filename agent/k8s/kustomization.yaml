@@ -10,6 +10,7 @@ resources:
   - dataset-agent.yaml
   - inspection-agent.yaml
   - extraction-agent.yaml
+  - conversion-job.yaml
 
 # Where publish.sh uploads the CSV exports. Not secret; the API token is the
 # r2-api Secret, created by the deploy workflow.
@@ -19,6 +20,12 @@ configMapGenerator:
       - R2_ENDPOINT=https://b7b20d00d32c93be320b083b160c47b7.r2.cloudflarestorage.com
       - R2_BUCKET=spatial-genome-agent
       - AWS_DEFAULT_REGION=auto
+
+  # Where convert-datasets.sh uploads the structures, and its public address.
+  # The bucket name, endpoint and token are the r2-data Secret.
+  - name: data-bucket
+    literals:
+      - DATA_PUBLIC_URL=https://pub-5c3f8ce35c924114a178c6e929fc3ac7.r2.dev
 
 images:
   - name: cerit.io/dvdkouril/paper-agent

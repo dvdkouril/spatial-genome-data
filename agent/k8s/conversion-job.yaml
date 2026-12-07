@@ -1,0 +1,82 @@
+# The conversion job: runs the notebooks of the datasets merged into main and
+# uploads their Arrow files and a manifest.json to the data bucket, under
+# datasets/<folder>/ (bin/convert-datasets.sh). Same image as the agents; no
+# LLM. Daily pass over every agent-made folder whose notebook has not been
+# converted yet, each with a 6 h limit; results are in conversions.db.
+# Run a pass now:  kubectl -n kouril1-ns create job --from=cronjob/conversion-job manual-convert-1
+# Follow it:       kubectl -n kouril1-ns logs -f job/manual-convert-1
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: conversion-job
+spec:
+  suspend: true                    # until a manual pass has been checked
+  schedule: "30 0 * * *"           # daily 00:30
+  timeZone: Europe/Prague
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3    # keep the last finished pods, so their logs stay readable
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0              # a failed pass is not retried
+      activeDeadlineSeconds: 82800 # 23h: a pass ends before the next day's starts (Forbid would skip it); each folder also has its own time limit
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: convert
+              image: cerit.io/dvdkouril/paper-agent
+              args: ["convert-datasets.sh"]   # every folder not converted yet
+              env:
+                - name: GITHUB_REPO
+                  value: dvdkouril/spatial-genome-data
+                - name: FOLDER_TIMEOUT
+                  value: 6h
+              envFrom:
+                - configMapRef:
+                    name: data-bucket  # DATA_PUBLIC_URL
+                - secretRef:
+                    name: r2-data      # DATA_R2_ENDPOINT, DATA_R2_BUCKET, DATA_R2_ACCESS_KEY_ID, DATA_R2_SECRET_ACCESS_KEY
+                - configMapRef:
+                    name: r2-bucket    # R2_ENDPOINT, R2_BUCKET, AWS_DEFAULT_REGION for publish.sh
+                - secretRef:
+                    name: r2-api       # AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY (the agents' bucket, for conversions.csv)
+              securityContext:
+                runAsUser: 1000
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: "1"
+                  memory: 2Gi
+                  ephemeral-storage: 1Gi
+                limits:
+                  cpu: "4"
+                  memory: 16Gi             # some notebooks hold large tables in memory
+                  ephemeral-storage: 5Gi   # downloads go to /work, not here
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+                - name: work
+                  mountPath: /work
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: paper-agent-data   # writes conversions.db
+            # Scratch space for the clone, downloads, outputs and uv's cache:
+            # created with the pod and deleted with it.
+            - name: work
+              ephemeral:
+                volumeClaimTemplate:
+                  spec:
+                    accessModes: ["ReadWriteOnce"]
+                    storageClassName: nfs-csi-temporary
+                    resources:
+                      requests:
+                        storage: 500Gi

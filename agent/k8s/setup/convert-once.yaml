@@ -1,0 +1,75 @@
+# One-off pod that converts the folders in FOLDERS (bin/convert-datasets.sh),
+# e.g. to try the conversion job on a single dataset, or to convert one again.
+# Folders named here are converted even if they already were.
+#   kubectl apply -f agent/k8s/setup/convert-once.yaml
+#   kubectl -n kouril1-ns logs -f convert-once
+#   kubectl -n kouril1-ns delete pod convert-once
+# Don't run it while a conversion-job pass is running: both write conversions.db.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: convert-once
+  namespace: kouril1-ns
+spec:
+  restartPolicy: Never
+  activeDeadlineSeconds: 25200   # 7 hours: one folder's 6 h limit plus setup
+  securityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: convert
+      image: cerit.io/dvdkouril/paper-agent:latest
+      command: ["bash", "-c", "convert-datasets.sh $FOLDERS"]
+      env:
+        - name: FOLDERS
+          value: "zou-2016-ff286"
+        - name: FOLDER_TIMEOUT
+          value: 6h
+        # Not secret; written out because the kustomization's ConfigMaps get hashed names.
+        - name: DATA_PUBLIC_URL
+          value: https://pub-5c3f8ce35c924114a178c6e929fc3ac7.r2.dev
+        - name: R2_ENDPOINT
+          value: https://b7b20d00d32c93be320b083b160c47b7.r2.cloudflarestorage.com
+        - name: R2_BUCKET
+          value: spatial-genome-agent
+        - name: AWS_DEFAULT_REGION
+          value: auto
+      envFrom:
+        - secretRef:
+            name: r2-data      # DATA_R2_ENDPOINT, DATA_R2_BUCKET, DATA_R2_ACCESS_KEY_ID, DATA_R2_SECRET_ACCESS_KEY
+        - secretRef:
+            name: r2-api       # AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY (the agents' bucket, for conversions.csv)
+      securityContext:
+        runAsUser: 1000
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+      resources:
+        requests:
+          cpu: "1"
+          memory: 2Gi
+          ephemeral-storage: 1Gi
+        limits:
+          cpu: "4"
+          memory: 16Gi
+          ephemeral-storage: 5Gi
+      volumeMounts:
+        - name: data
+          mountPath: /data
+        - name: work
+          mountPath: /work
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: paper-agent-data
+    - name: work
+      ephemeral:
+        volumeClaimTemplate:
+          spec:
+            accessModes: ["ReadWriteOnce"]
+            storageClassName: nfs-csi-temporary
+            resources:
+              requests:
+                storage: 50Gi

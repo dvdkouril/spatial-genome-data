@@ -1,4 +1,5 @@
-# The paper agents (literature search, dataset links, structure inspection and extraction): Pi plus the tools their scripts need.
+# The paper agents (literature search, dataset links, structure inspection and extraction) and the
+# conversion job: Pi plus the tools their scripts need.
 #   docker build --platform linux/amd64 -t paper-agent agent
 FROM node:24-bookworm-slim
 
@@ -18,7 +19,8 @@ RUN npm install -g @earendil-works/pi-coding-agent@1.1.0
 COPY --chown=1000:1000 models.json instructions.md schema.sql \
      datasets-instructions.md datasets-schema.sql \
      inspection-instructions.md inspection-schema.sql \
-     extraction-instructions.md extraction-schema.sql /app/agent/
+     extraction-instructions.md extraction-schema.sql \
+     conversion-schema.sql /app/agent/
 COPY --chown=1000:1000 bin/ /app/agent/bin/
 
 ENV PI_CODING_AGENT_DIR=/app/agent \
@@ -26,6 +28,7 @@ ENV PI_CODING_AGENT_DIR=/app/agent \
     DATASETS_DB=/data/datasets.db \
     INSPECTIONS_DB=/data/inspections.db \
     EXTRACTIONS_DB=/data/extractions.db \
+    CONVERSIONS_DB=/data/conversions.db \
     UV_CACHE_DIR=/work/.uv-cache \
     UV_PYTHON_INSTALL_DIR=/work/.uv-python \
     PATH=/app/agent/bin:$PATH

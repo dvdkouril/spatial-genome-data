@@ -66,6 +66,22 @@ jobs:
             --from-literal=AWS_SECRET_ACCESS_KEY="$AWS_SECRET_ACCESS_KEY" \
             --dry-run=client -o yaml | kubectl apply -f -
 
+      # The data bucket the conversion job uploads structures to: the R2_*
+      # secrets of the data workflows (data-deploy.yml), not the agents' bucket.
+      - name: Update data bucket secret
+        env:
+          DATA_R2_ENDPOINT: ${{ secrets.R2_ENDPOINT_URL }}
+          DATA_R2_BUCKET: ${{ secrets.R2_BUCKET_NAME }}
+          DATA_R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          DATA_R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          kubectl create secret generic r2-data -n kouril1-ns \
+            --from-literal=DATA_R2_ENDPOINT="$DATA_R2_ENDPOINT" \
+            --from-literal=DATA_R2_BUCKET="$DATA_R2_BUCKET" \
+            --from-literal=DATA_R2_ACCESS_KEY_ID="$DATA_R2_ACCESS_KEY_ID" \
+            --from-literal=DATA_R2_SECRET_ACCESS_KEY="$DATA_R2_SECRET_ACCESS_KEY" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
       # The token the extraction agent pushes branches and opens pull requests
       # with: fine-grained, this repository only, contents + pull requests: write.
       - name: Update GitHub token secret
