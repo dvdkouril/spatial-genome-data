@@ -1,0 +1,34 @@
+{
+  "id": "stevens-2017",
+  "paper": {
+    "doi": "10.1038/nature21429",
+    "title": "3D structures of individual mammalian genomes studied by single-cell Hi-C",
+    "authors": [
+      "Tim J. Stevens",
+      "David Lando",
+      "Srinjan Basu",
+      "Liam P. Atkinson",
+      "Yang Cao",
+      "Steven F. Lee",
+      "Martin Leeb",
+      "Kai J. Wohlfahrt",
+      "Wayne Boucher",
+      "Aoife O’Shaughnessy-Kirwan",
+      "Julie Cramard",
+      "Andre J. Faure",
+      "Meryem Ralser",
+      "Enrique Blanco",
+      "Lluis Morey",
+      "Miriam Sansó",
+      "Matthieu G. S. Palayret",
+      "Ben Lehner",
+      "Luciano Di Croce",
+      "Anton Wutz",
+      "Brian Hendrich",
+      "Dave Klenerman",
+      "Ernest D. Laue"
+    ],
+    "journal": "Nature",
+    "year": 2017
+  }
+}

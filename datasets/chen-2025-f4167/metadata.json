@@ -1,0 +1,23 @@
+{
+  "id": "chen-2025-f4167",
+  "paper": {
+    "doi": "10.1093/nar/gkaf1233",
+    "title": "ChromPolymerDB: a high-resolution database of single-cell 3D chromatin structures for functional genomics",
+    "authors": [
+      "Min Chen",
+      "Lin Du",
+      "Siyuan Zhao",
+      "Bowei Ye",
+      "Pourya Delafrouz",
+      "Hammad Farooq",
+      "Debaleena Chattopadhyay",
+      "G Elisabeta Marai",
+      "Zhifeng Shao",
+      "Jie Liang",
+      "Daniel M Czajkowsky",
+      "Constantinos Chronis"
+    ],
+    "journal": "Nucleic Acids Research",
+    "year": 2025
+  }
+}

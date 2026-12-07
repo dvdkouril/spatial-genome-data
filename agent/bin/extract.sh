@@ -62,10 +62,14 @@ elif command -v gtimeout >/dev/null; then limit=(gtimeout "$per_link")
 else echo "No timeout command found; links run without a time limit."
 fi
 
+# The paper's Crossref record (empty when the lookup fails).
+crossref() { # doi
+  curl -sf -m 30 -A "spatial-genome-data-agent" "https://api.crossref.org/works/$1"
+}
+
 # <first author>-<year>-<5 characters of the url's hash>, e.g. tan-2018-3f9a1.
-folder_name() { # doi url
-  local meta author year hash
-  meta=$(curl -sf -m 30 -A "spatial-genome-data-agent" "https://api.crossref.org/works/$1")
+folder_name() { # crossref-record url
+  local meta=$1 author year hash
   author=$(jq -r '.message.author[0].family // empty' <<<"$meta" 2>/dev/null |
     iconv -f utf-8 -t ascii//TRANSLIT 2>/dev/null | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z')
   year=$(jq -r '.message.issued."date-parts"[0][0] // empty' <<<"$meta" 2>/dev/null)
@@ -73,12 +77,37 @@ folder_name() { # doi url
   echo "${author:-unknown}-${year:-0000}-$hash"
 }
 
+# metadata.json: the folder and its paper, from Crossref, never from the agent.
+# Without a Crossref record it holds only the DOI.
+write_metadata() { # crossref-record folder doi file
+  local meta=$1
+  [[ -n $meta ]] || meta='{"message": {}}'
+  jq --indent 2 --arg id "$2" --arg doi "$3" '
+    # Crossref titles carry HTML markup and entities.
+    def clean: if . == null then null else
+      gsub("<[^>]+>"; "") | gsub("&amp;"; "&") | gsub("&lt;"; "<") | gsub("&gt;"; ">")
+      | gsub("&quot;"; "\"") | gsub("&#39;|&apos;"; "'"'"'") | gsub("\\s+"; " ")
+      | sub("^ "; "") | sub(" $"; "") end;
+    .message as $m
+    | {id: $id,
+       paper: ({doi: ($doi | ascii_downcase),
+                title: ($m.title[0]? | clean),
+                authors: ($m.author // null | if . == null then null else
+                           map(([.given, .family] | map(select(. != null)) | join(" ")) as $n
+                               | if $n == "" then .name else $n end)  # a consortium has only a name
+                           | map(select(. != null)) end),
+                journal: ($m["container-title"][0]? | clean),
+                year: $m.issued["date-parts"][0][0]?}
+               | with_entries(select(.value != null)))}' <<<"$meta" >"$4"
+}
+
 n=0
 for line in "${queue[@]}"; do
   n=$((n + 1))
   IFS=$'\t' read -r id doi url <<<"$line"
   q=${url//\'/\'\'}
-  folder=$(folder_name "$doi" "$url")
+  paper=$(crossref "$doi")
+  folder=$(folder_name "$paper" "$url")
   branch=extraction/$folder
   dir=$work/link-$id          # Pi's events and the PR text, outside the repository
   rm -rf "$dir" && mkdir -p "$dir"
@@ -126,6 +155,8 @@ $report" 2>&1 </dev/null \
   # A pull request for every outcome except "no structures after all", so the
   # notebook shows what the agent tried, whether or not it converted.
   if [[ $status != no_structures && -f $clone/datasets/$folder/notebook.py ]]; then
+    # Written after the agent's run, so its metadata.json is never the agent's.
+    write_metadata "$paper" "$folder" "$doi" "$clone/datasets/$folder/metadata.json"
     # Only the dataset's folder, without downloads, outputs and marimo's cache;
     # files over 1 MB are left out and listed in the description.
     git -C "$clone" add -- "datasets/$folder" ":!datasets/$folder/data" \
