@@ -1,0 +1,22 @@
+{
+  "id": "devos-2024-e0b4b",
+  "paper": {
+    "doi": "10.1186/s13059-024-03178-x",
+    "title": "pyHiM: a new open-source, multi-platform software package for spatial genomics based on multiplexed DNA-FISH imaging",
+    "authors": [
+      "Xavier Devos",
+      "Jean-Bernard Fiche",
+      "Marion Bardou",
+      "Olivier Messina",
+      "Christophe Houbron",
+      "Julian Gurgo",
+      "Marie Schaeffer",
+      "Markus Götz",
+      "Thomas Walter",
+      "Florian Mueller",
+      "Marcelo Nollmann"
+    ],
+    "journal": "Genome Biology",
+    "year": 2024
+  }
+}

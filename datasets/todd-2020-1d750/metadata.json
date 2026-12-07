@@ -1,0 +1,19 @@
+{
+  "id": "todd-2020-1d750",
+  "paper": {
+    "doi": "10.1093/bioinformatics/btaa757",
+    "title": "CSynth: an interactive modelling and visualization tool for 3D chromatin structure",
+    "authors": [
+      "Stephen Todd",
+      "Peter Todd",
+      "Simon J McGowan",
+      "James R Hughes",
+      "Yasutaka Kakui",
+      "Frederic Fol Leymarie",
+      "William Latham",
+      "Stephen Taylor"
+    ],
+    "journal": "Bioinformatics",
+    "year": 2020
+  }
+}

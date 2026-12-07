@@ -1,0 +1,16 @@
+{
+  "id": "oluwadare-2020-ca1a1",
+  "paper": {
+    "doi": "10.1186/s12860-020-00304-y",
+    "title": "GSDB: a database of 3D chromosome and genome structures reconstructed from Hi-C data",
+    "authors": [
+      "Oluwatosin Oluwadare",
+      "Max Highsmith",
+      "Douglass Turner",
+      "Erez Lieberman Aiden",
+      "Jianlin Cheng"
+    ],
+    "journal": "BMC Molecular and Cell Biology",
+    "year": 2020
+  }
+}
