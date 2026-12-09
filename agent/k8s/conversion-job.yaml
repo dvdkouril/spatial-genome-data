@@ -10,7 +10,7 @@ kind: CronJob
 metadata:
   name: conversion-job
 spec:
-  suspend: true                    # until a manual pass has been checked
+  suspend: false
   schedule: "30 0 * * *"           # daily 00:30
   timeZone: Europe/Prague
   concurrencyPolicy: Forbid
