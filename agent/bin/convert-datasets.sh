@@ -10,6 +10,9 @@
 # after a week, or right away when its notebook changes. A folder whose Arrow
 # files add up to more than $UPLOAD_LIMIT_GB (default 1 GB) is not uploaded and
 # not retried until its notebook changes or it is named on the command line.
+# Only a folder whose metadata.json states a license that allows redistribution
+# (or the authors' permission) is run and uploaded; the others are recorded as
+# not_allowed. The manifest repeats the paper, source and license (attribution).
 # Writes $CONVERSIONS_DB. Data bucket: $DATA_R2_ENDPOINT, $DATA_R2_BUCKET,
 # $DATA_R2_ACCESS_KEY_ID, $DATA_R2_SECRET_ACCESS_KEY, public at $DATA_PUBLIC_URL.
 # Work files (the clone, downloads, outputs) go into the current directory.
@@ -28,6 +31,15 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 work=$(pwd)
 
 sqlite3 "$db" <"$here/conversion-schema.sql"
+# A database from before the not_allowed status has the old CHECK, which SQLite
+# can't change in place: the table is recreated once, with its rows.
+if ! sqlite3 "$db" "SELECT sql FROM sqlite_master WHERE name = 'conversions'" | grep -q not_allowed; then
+  { echo "BEGIN; ALTER TABLE conversions RENAME TO conversions_old;"
+    cat "$here/conversion-schema.sql"
+    echo "INSERT INTO conversions SELECT * FROM conversions_old; DROP TABLE conversions_old; COMMIT;"
+  } | sqlite3 -bail "$db" || exit 1
+  echo "Conversions table migrated (not_allowed status)."
+fi
 
 # The data bucket has its own token; the aws command gets it only here.
 data_s3() {
@@ -47,6 +59,20 @@ clone=$work/repo
 rm -rf "$clone"
 git clone --quiet --depth 1 "https://github.com/$repo.git" "$clone" || exit 1
 
+record() { # folder hash status structures bytes note manifest-url
+  local f=${1//\'/\'\'} note=${6//\'/\'\'} url=${7//\'/\'\'}
+  sqlite3 "$db" "INSERT OR REPLACE INTO conversions
+                   (folder, notebook, status, structures, bytes, converted_at, note, manifest_url)
+                 VALUES ('$f', '$2', '$3', ${4:-NULL}, ${5:-NULL}, date('now'), '$note', nullif('$url', ''))"
+}
+
+# Redistributable: the license in metadata.json is on the allow-list, or the
+# authors gave permission (recorded by hand as license_from).
+allowed() { # metadata.json
+  jq -e '.source | (.license // "" | test("^(CC0-1\\.0|CC-BY(-SA)?(-[0-9.]+)?|MIT|GPL-[23]\\.0-(only|or-later))$"))
+                   or .license_from == "permission from authors"' "$1" >/dev/null 2>&1
+}
+
 # The folders to convert, with the git hash of their notebook.
 queue=()
 if [[ $# -gt 0 ]]; then
@@ -63,11 +89,22 @@ fi
 for f in "${candidates[@]}"; do
   hash=$(git -C "$clone" rev-parse --verify --quiet "HEAD:datasets/$f/notebook.py") ||
     { echo "$f: no notebook.py on main, skipped."; continue; }
+  # Checked first and on every run, so a converted folder that turns out not to
+  # be allowed loses its "converted", and an allowed one is converted right away.
+  meta=$clone/datasets/$f/metadata.json
+  if ! allowed "$meta"; then
+    reason=$(jq -r '.source // {} | "no redistributable license: \(.license // "none stated") (\(.license_from // "no source in metadata.json"))"' "$meta" 2>/dev/null) ||
+      reason="no redistributable license: no metadata.json"
+    record "$f" "$hash" not_allowed "" "" "$reason" ""
+    echo "$f: not allowed, $reason"
+    continue
+  fi
   # Done: converted with this notebook, too large with it, or failed with it in
   # the last week (a download server can be down for a day; a broken notebook
   # isn't retried daily, and a too large one would only be too large again).
   if [[ $# -eq 0 && $(sqlite3 "$db" "SELECT count(*) FROM conversions
                                      WHERE folder = '${f//\'/\'\'}' AND notebook = '$hash'
+                                       AND status != 'not_allowed'
                                        AND (status = 'converted' OR note LIKE 'too large%'
                                             OR converted_at > date('now', '-7 days'))") != 0 ]]; then
     continue
@@ -75,13 +112,8 @@ for f in "${candidates[@]}"; do
   queue+=("$f $hash")
 done
 echo "${#queue[@]} folders to convert."
-
-record() { # folder hash status structures bytes note manifest-url
-  local f=${1//\'/\'\'} note=${6//\'/\'\'} url=${7//\'/\'\'}
-  sqlite3 "$db" "INSERT OR REPLACE INTO conversions
-                   (folder, notebook, status, structures, bytes, converted_at, note, manifest_url)
-                 VALUES ('$f', '$2', '$3', ${4:-NULL}, ${5:-NULL}, date('now'), '$note', nullif('$url', ''))"
-}
+# The not_allowed rows show up even when there is nothing to convert.
+"$here/bin/publish.sh" "$db" || echo "Publishing failed; continuing."
 
 n=0
 for line in "${queue[@]}"; do
@@ -122,9 +154,10 @@ for line in "${queue[@]}"; do
     manifest=$work/manifest.json
     for p in "${files[@]}"; do
       printf '%s\t%s\n' "$p" "$(wc -c <"$dir/out/$p" | tr -d ' ')"
-    done | jq -R -s --arg id "$folder" --arg notebook "$hash" --arg base "$public/$prefix" '
+    done | jq -R -s --arg id "$folder" --arg notebook "$hash" --arg base "$public/$prefix" \
+         --slurpfile meta "$dir/metadata.json" '
       split("\n") | map(select(. != "") | split("\t")) as $rows
-      | {id: $id, notebook: $notebook, converted_at: (now | strftime("%Y-%m-%d")),
+      | {id: $id, paper: $meta[0].paper, source: $meta[0].source, notebook: $notebook, converted_at: (now | strftime("%Y-%m-%d")),
          structures: [$rows[] | {name: (.[0] | sub("\\.arrow$"; "")),
                                  url: ($base + "/" + (.[0] | split("/") | map(@uri) | join("/"))),
                                  bytes: (.[1] | tonumber)}]}' >"$manifest"
