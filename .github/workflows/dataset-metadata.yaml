@@ -1,0 +1,23 @@
+name: Dataset metadata
+
+# Every dataset folder a pull request adds or changes needs a metadata.json
+# whose source block records the license (null when none is stated, with
+# license_from saying why). Runs on every pull request, so it can be required
+# by the ruleset on main; without dataset changes it passes right away.
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  dataset-metadata:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24  # runs TypeScript directly
+      - name: Check the source block of changed datasets
+        run: node .github/scripts/check-dataset-metadata.ts "${{ github.event.pull_request.base.sha }}"
