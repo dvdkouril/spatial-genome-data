@@ -11,5 +11,10 @@
     ],
     "journal": "Nature Communications",
     "year": 2021
+  },
+  "source": {
+    "url": "https://github.com/TheMengLab/Si-C_3D_structure",
+    "license": null,
+    "license_from": "GitHub repository license file"
   }
 }

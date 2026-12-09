@@ -21,5 +21,10 @@
     ],
     "journal": "Genome Biology",
     "year": 2026
+  },
+  "source": {
+    "url": "http://scnucleome.com/",
+    "license": null,
+    "license_from": "no machine-readable license"
   }
 }

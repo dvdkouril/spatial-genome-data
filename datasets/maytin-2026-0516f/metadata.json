@@ -10,5 +10,10 @@
     ],
     "journal": "Protein Science",
     "year": 2026
+  },
+  "source": {
+    "url": "https://doi.org/10.5281/zenodo.19959420",
+    "license": "CC-BY-4.0",
+    "license_from": "Zenodo record metadata"
   }
 }

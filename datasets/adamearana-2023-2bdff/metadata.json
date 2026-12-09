@@ -12,5 +12,10 @@
     ],
     "journal": "eLife",
     "year": 2023
+  },
+  "source": {
+    "url": "https://zenodo.org/record/7977176",
+    "license": "CC-BY-4.0",
+    "license_from": "Zenodo record metadata"
   }
 }

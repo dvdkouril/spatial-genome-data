@@ -16,5 +16,10 @@
     ],
     "journal": "Nucleic Acids Research",
     "year": 2026
+  },
+  "source": {
+    "url": "https://genedev.bionet.nsc.ru/ftp/by_User/tlagunov/LBCs/htmls/",
+    "license": null,
+    "license_from": "no machine-readable license"
   }
 }

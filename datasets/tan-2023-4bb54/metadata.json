@@ -18,5 +18,10 @@
     ],
     "journal": "Science",
     "year": 2023
+  },
+  "source": {
+    "url": "https://www.ncbi.nlm.nih.gov/bioproject/?term=PRJNA933352",
+    "license": null,
+    "license_from": "NCBI places no restrictions; submitters may claim rights"
   }
 }

@@ -11,5 +11,10 @@
     ],
     "journal": "PLOS One",
     "year": 2025
+  },
+  "source": {
+    "url": "https://github.com/Onufriev-Lab/hi-c_model_validation",
+    "license": null,
+    "license_from": "GitHub repository license file"
   }
 }

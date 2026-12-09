@@ -11,5 +11,10 @@
     ],
     "journal": "Nature Genetics",
     "year": 2025
+  },
+  "source": {
+    "url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE279583",
+    "license": null,
+    "license_from": "NCBI places no restrictions; submitters may claim rights"
   }
 }

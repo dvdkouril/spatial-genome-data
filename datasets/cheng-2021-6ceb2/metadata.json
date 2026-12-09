@@ -11,5 +11,10 @@
     ],
     "journal": "Genome Biology",
     "year": 2021
+  },
+  "source": {
+    "url": "https://campuspress.yale.edu/wanglab/GenomeBiology2021",
+    "license": null,
+    "license_from": "no machine-readable license"
   }
 }

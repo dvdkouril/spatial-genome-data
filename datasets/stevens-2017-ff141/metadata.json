@@ -30,5 +30,10 @@
     ],
     "journal": "Nature",
     "year": 2017
+  },
+  "source": {
+    "url": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE80280",
+    "license": null,
+    "license_from": "NCBI places no restrictions; submitters may claim rights"
   }
 }

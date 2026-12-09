@@ -12,5 +12,10 @@
     ],
     "journal": "BMC Genomics",
     "year": 2019
+  },
+  "source": {
+    "url": "http://www.cs.cityu.edu.hk/~shuaicli/SuperRec/",
+    "license": null,
+    "license_from": "no machine-readable license"
   }
 }

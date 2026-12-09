@@ -10,5 +10,10 @@
     ],
     "journal": "Genome Biology",
     "year": 2016
+  },
+  "source": {
+    "url": "http://dx.doi.org/10.5281/zenodo.45513",
+    "license": "GPL-2.0-only",
+    "license_from": "Zenodo record metadata"
   }
 }

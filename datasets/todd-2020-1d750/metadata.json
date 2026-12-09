@@ -15,5 +15,10 @@
     ],
     "journal": "Bioinformatics",
     "year": 2020
+  },
+  "source": {
+    "url": "https://csynth.org/examples",
+    "license": null,
+    "license_from": "no machine-readable license"
   }
 }

@@ -13,5 +13,10 @@
     ],
     "journal": "Molecular Cell",
     "year": 2023
+  },
+  "source": {
+    "url": "https://data.4dnucleome.org/experiment-set-replicates/4DNESEQDL9UR",
+    "license": null,
+    "license_from": "4DN data use guidelines (not a license)"
   }
 }

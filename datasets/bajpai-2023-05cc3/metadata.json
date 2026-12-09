@@ -9,5 +9,10 @@
     ],
     "journal": "PLOS Computational Biology",
     "year": 2023
+  },
+  "source": {
+    "url": "https://zenodo.org/record/7557330",
+    "license": "CC-BY-4.0",
+    "license_from": "Zenodo record metadata"
   }
 }

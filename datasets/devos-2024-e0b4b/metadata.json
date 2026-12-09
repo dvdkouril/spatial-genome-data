@@ -18,5 +18,10 @@
     ],
     "journal": "Genome Biology",
     "year": 2024
+  },
+  "source": {
+    "url": "https://osf.io/6egdc/",
+    "license": "CC0-1.0",
+    "license_from": "OSF project license"
   }
 }

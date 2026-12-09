@@ -14,5 +14,10 @@
     ],
     "journal": "Cell Genomics",
     "year": 2024
+  },
+  "source": {
+    "url": "https://3dgene.igc.ed.ac.uk/",
+    "license": null,
+    "license_from": "no machine-readable license"
   }
 }

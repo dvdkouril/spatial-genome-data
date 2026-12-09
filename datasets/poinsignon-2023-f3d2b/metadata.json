@@ -13,5 +13,10 @@
     ],
     "journal": "NAR Genomics and Bioinformatics",
     "year": 2023
+  },
+  "source": {
+    "url": "https://doi.org/10.5281/zenodo.7740302",
+    "license": "CC-BY-4.0",
+    "license_from": "Zenodo record metadata"
   }
 }

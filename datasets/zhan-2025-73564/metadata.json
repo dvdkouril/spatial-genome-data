@@ -11,5 +11,10 @@
     ],
     "journal": "Genome Biology",
     "year": 2025
+  },
+  "source": {
+    "url": "https://doi.org/10.5281/zenodo.7563402",
+    "license": "GPL-3.0-or-later",
+    "license_from": "Zenodo record metadata"
   }
 }

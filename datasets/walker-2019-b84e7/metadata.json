@@ -14,5 +14,10 @@
     ],
     "journal": "PLOS Computational Biology",
     "year": 2019
+  },
+  "source": {
+    "url": "https://github.com/BloomLabYeast/",
+    "license": null,
+    "license_from": "no machine-readable license"
   }
 }

@@ -19,5 +19,10 @@
     ],
     "journal": "Nucleic Acids Research",
     "year": 2025
+  },
+  "source": {
+    "url": "https://chrompolymerdb.bme.uic.edu/",
+    "license": null,
+    "license_from": "no machine-readable license"
   }
 }

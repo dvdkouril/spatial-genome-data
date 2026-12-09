@@ -12,5 +12,10 @@
     ],
     "journal": "BMC Molecular and Cell Biology",
     "year": 2020
+  },
+  "source": {
+    "url": "http://sysbio.rnet.missouri.edu/3dgenome/GSDB",
+    "license": null,
+    "license_from": "no machine-readable license"
   }
 }

@@ -77,12 +77,15 @@ folder_name() { # crossref-record url
   echo "${author:-unknown}-${year:-0000}-$hash"
 }
 
-# metadata.json: the folder and its paper, from Crossref, never from the agent.
-# Without a Crossref record it holds only the DOI.
-write_metadata() { # crossref-record folder doi file
-  local meta=$1
+# metadata.json: the folder and its paper, from Crossref, and the license its
+# source states (license.py), never from the agent. Without a Crossref record
+# the paper holds only the DOI.
+write_metadata() { # crossref-record folder doi url file
+  local meta=$1 source
   [[ -n $meta ]] || meta='{"message": {}}'
-  jq --indent 2 --arg id "$2" --arg doi "$3" '
+  source=$(python3 -I "$here/bin/license.py" "$4" "$3") ||
+    source=$(jq -n --arg url "$4" '{url: $url, license: null, license_from: "license lookup failed"}')
+  jq --indent 2 --arg id "$2" --arg doi "$3" --argjson source "$source" '
     # Crossref titles carry HTML markup and entities.
     def clean: if . == null then null else
       gsub("<[^>]+>"; "") | gsub("&amp;"; "&") | gsub("&lt;"; "<") | gsub("&gt;"; ">")
@@ -98,7 +101,8 @@ write_metadata() { # crossref-record folder doi file
                            | map(select(. != null)) end),
                 journal: ($m["container-title"][0]? | clean),
                 year: $m.issued["date-parts"][0][0]?}
-               | with_entries(select(.value != null)))}' <<<"$meta" >"$4"
+               | with_entries(select(.value != null))),
+       source: $source}' <<<"$meta" >"$5"
 }
 
 n=0
@@ -156,7 +160,7 @@ $report" 2>&1 </dev/null \
   # notebook shows what the agent tried, whether or not it converted.
   if [[ $status != no_structures && -f $clone/datasets/$folder/notebook.py ]]; then
     # Written after the agent's run, so its metadata.json is never the agent's.
-    write_metadata "$paper" "$folder" "$doi" "$clone/datasets/$folder/metadata.json"
+    write_metadata "$paper" "$folder" "$doi" "$url" "$clone/datasets/$folder/metadata.json"
     # Only the dataset's folder, without downloads, outputs and marimo's cache;
     # files over 1 MB are left out and listed in the description.
     git -C "$clone" add -- "datasets/$folder" ":!datasets/$folder/data" \

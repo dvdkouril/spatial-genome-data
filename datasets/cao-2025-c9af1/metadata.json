@@ -11,5 +11,10 @@
     ],
     "journal": "Nature Communications",
     "year": 2025
+  },
+  "source": {
+    "url": "https://github.com/CaOaC/Mitosis",
+    "license": "MIT",
+    "license_from": "GitHub repository license file"
   }
 }

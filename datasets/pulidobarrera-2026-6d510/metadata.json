@@ -19,5 +19,10 @@
     ],
     "journal": "Nature Structural & Molecular Biology",
     "year": 2026
+  },
+  "source": {
+    "url": "https://github.com/dcpb0/Chromosome-domains.git",
+    "license": null,
+    "license_from": "GitHub repository license file"
   }
 }

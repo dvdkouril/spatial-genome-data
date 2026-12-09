@@ -17,5 +17,10 @@
     ],
     "journal": "Nature Communications",
     "year": 2026
+  },
+  "source": {
+    "url": "https://github.com/cavallifly/Jerkovic_et_al_NatCommun_2026/tree/main/Figures",
+    "license": "GPL-3.0-only",
+    "license_from": "GitHub repository license file"
   }
 }

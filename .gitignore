@@ -34,3 +34,6 @@ __marimo__/
 
 # installed JavaScript packages
 node_modules/
+
+# Python bytecode
+__pycache__/

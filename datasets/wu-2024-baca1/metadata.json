@@ -14,5 +14,10 @@
     ],
     "journal": "Nature Methods",
     "year": 2024
+  },
+  "source": {
+    "url": "https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1002315",
+    "license": null,
+    "license_from": "NCBI places no restrictions; submitters may claim rights"
   }
 }

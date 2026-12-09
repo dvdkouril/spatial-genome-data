@@ -13,5 +13,10 @@
     ],
     "journal": "Nature Communications",
     "year": 2025
+  },
+  "source": {
+    "url": "https://doi.org/10.5281/zenodo.14129270",
+    "license": "CC-BY-4.0",
+    "license_from": "Zenodo record metadata"
   }
 }

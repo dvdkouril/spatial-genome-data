@@ -13,5 +13,10 @@
     ],
     "journal": "eLife",
     "year": 2020
+  },
+  "source": {
+    "url": "https://ndb.rice.edu/Data",
+    "license": null,
+    "license_from": "no machine-readable license"
   }
 }

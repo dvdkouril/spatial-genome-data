@@ -11,5 +11,10 @@
     ],
     "journal": "Bioinformatics",
     "year": 2025
+  },
+  "source": {
+    "url": "https://indigo.uic.edu/projects/Constructing_High-Resolution_Ensemble_Models_of_3D_Single-Cell_Chromatin_Conformations_of_eQTL_Loci_from_Integrated_Analysis_of_4DN-GTEx_Data_towards_Structural_Basis_of_Differential_Gene_Expression/190164",
+    "license": null,
+    "license_from": "no machine-readable license"
   }
 }

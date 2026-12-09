@@ -13,5 +13,10 @@
     ],
     "journal": "Nucleic Acids Research",
     "year": 2015
+  },
+  "source": {
+    "url": "http://www.3DGenomes.org/datasets",
+    "license": null,
+    "license_from": "no machine-readable license"
   }
 }
