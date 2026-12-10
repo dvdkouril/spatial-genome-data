@@ -18,7 +18,8 @@
     h1 { font-size: 1.6rem; margin: 0 0 1.5rem; }
     h2 { font-size: 1.1rem; margin: 0 0 .25rem; }
     .muted { color: var(--muted); font-size: .85rem; }
-    #agents { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: .75rem; margin-top: .75rem; }
+    section + section { margin-top: 2rem; }
+    #agents, #conversion { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: .75rem; margin-top: .75rem; }
     .agent { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .9rem 1rem; }
     .agent h3 { margin: 0; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; }
     .state { font-size: .75rem; font-weight: 600; padding: .1rem .5rem; border-radius: 99px; color: #fff; background: var(--idle); }
@@ -43,6 +44,12 @@
     <h2>Agents</h2>
     <div class="muted" id="updated">Loading status…</div>
     <div id="agents"></div>
+  </section>
+
+  <section>
+    <h2>Conversion</h2>
+    <div class="muted">Runs the merged datasets' notebooks and uploads their structures.</div>
+    <div id="conversion"></div>
   </section>
 </main>
 
@@ -86,6 +93,7 @@
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       document.getElementById("agents").innerHTML = data.agents.map(agent).join("");
+      document.getElementById("conversion").innerHTML = data.conversion ? agent(data.conversion) : "";
       updated.textContent = `Updated ${time(data.generatedAt)}`;
     } catch (err) {
       updated.textContent = `Could not load the agent status (${err.message}).`;

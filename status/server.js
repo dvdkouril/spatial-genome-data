@@ -1,5 +1,6 @@
 // Live status of the agent pipeline: GET /api/status asks the Kubernetes API
-// for the agents' cronjobs and jobs and returns them as JSON.
+// for the cronjobs and jobs of the agents and the conversion job and returns
+// them as JSON.
 //
 // Locally the client uses your kubeconfig; in the cluster, the pod's
 // ServiceAccount. Run with: pnpm start
@@ -17,6 +18,8 @@ const agents = [
   { step: "inspection", cronjob: "inspection-agent" },
   { step: "extraction", cronjob: "extraction-agent" },
 ];
+// Runs the merged datasets' notebooks and uploads the structures.
+const conversion = { step: "conversion", cronjob: "conversion-job" };
 
 const kc = new k8s.KubeConfig();
 kc.loadFromDefault(); // ~/.kube/config locally, the mounted ServiceAccount in a pod
@@ -46,6 +49,27 @@ function describeRun(job) {
   };
 }
 
+function describeCronJob({ step, cronjob }, cronjobs, jobs) {
+  const cj = cronjobs.find((c) => c.metadata.name === cronjob);
+  if (!cj) return { step, cronjob, state: "missing", runs: [] };
+  const runs = jobs
+    .filter((j) => j.metadata.ownerReferences?.some((o) => o.kind === "CronJob" && o.name === cronjob))
+    .sort((a, b) => b.metadata.creationTimestamp - a.metadata.creationTimestamp)
+    .map(describeRun);
+  const running = runs.some((r) => r.result === "running");
+  return {
+    step,
+    cronjob,
+    schedule: cj.spec.schedule,
+    timeZone: cj.spec.timeZone ?? null,
+    suspended: cj.spec.suspend ?? false,
+    state: running ? "running" : cj.spec.suspend ? "suspended" : "idle",
+    lastScheduleTime: iso(cj.status?.lastScheduleTime),
+    lastSuccessfulTime: iso(cj.status?.lastSuccessfulTime),
+    runs,
+  };
+}
+
 async function status() {
   const [{ items: cronjobs }, { items: jobs }] = await Promise.all([
     batch.listNamespacedCronJob({ namespace }),
@@ -53,26 +77,8 @@ async function status() {
   ]);
   return {
     generatedAt: new Date().toISOString(),
-    agents: agents.map(({ step, cronjob }) => {
-      const cj = cronjobs.find((c) => c.metadata.name === cronjob);
-      if (!cj) return { step, cronjob, state: "missing", runs: [] };
-      const runs = jobs
-        .filter((j) => j.metadata.ownerReferences?.some((o) => o.kind === "CronJob" && o.name === cronjob))
-        .sort((a, b) => b.metadata.creationTimestamp - a.metadata.creationTimestamp)
-        .map(describeRun);
-      const running = runs.some((r) => r.result === "running");
-      return {
-        step,
-        cronjob,
-        schedule: cj.spec.schedule,
-        timeZone: cj.spec.timeZone ?? null,
-        suspended: cj.spec.suspend ?? false,
-        state: running ? "running" : cj.spec.suspend ? "suspended" : "idle",
-        lastScheduleTime: iso(cj.status?.lastScheduleTime),
-        lastSuccessfulTime: iso(cj.status?.lastSuccessfulTime),
-        runs,
-      };
-    }),
+    agents: agents.map((a) => describeCronJob(a, cronjobs, jobs)),
+    conversion: describeCronJob(conversion, cronjobs, jobs),
   };
 }
 
