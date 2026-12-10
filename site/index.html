@@ -34,11 +34,30 @@
     .dot.failed { background: var(--fail); }
     .dot.running { background: var(--run); }
     .reason { color: var(--fail); }
+    #filters { display: flex; gap: .4rem; margin: .75rem 0; }
+    #filters button { font: inherit; font-size: .85rem; padding: .25rem .75rem; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--fg); cursor: pointer; }
+    #filters button.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+    #datasets { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: .75rem; }
+    .dataset { display: flex; flex-direction: column; gap: .3rem; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .9rem 1rem; }
+    .dataset h3 { margin: 0; font-size: 1rem; display: flex; justify-content: space-between; align-items: start; gap: .5rem; }
+    .dataset .subtitle { font-size: .9rem; }
+    .dataset a { color: inherit; }
+    .dataset .links { margin-top: auto; padding-top: .3rem; font-size: .85rem; display: flex; flex-wrap: wrap; gap: .1rem .75rem; }
+    .dataset .links a, .nowrap { white-space: nowrap; }
+    .pill { display: inline-block; flex: none; font-size: .75rem; font-weight: 600; padding: .1rem .55rem; border-radius: 99px; color: #fff; background: var(--idle); white-space: nowrap; }
+    .pill.available { background: var(--ok); }
   </style>
 </head>
 <body>
 <main>
   <h1>Spatial genome data</h1>
+
+  <section>
+    <h2>Datasets</h2>
+    <div class="muted" id="summary">Loading datasets…</div>
+    <div id="filters"></div>
+    <div id="datasets"></div>
+  </section>
 
   <section>
     <h2>Agents</h2>
@@ -102,6 +121,73 @@
 
   load();
   setInterval(load, 60_000); // refresh every minute
+
+  // The catalog: datasets.json is built with the page (.github/scripts/build-catalog.ts).
+  const filters = { all: "All", available: "With structures", notebook: "Notebook only" };
+  let catalog = [], filter = "all";
+
+  const size = (b) => b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} kB`;
+
+  function authors(list) {
+    if (!list?.length) return "";
+    const last = (name) => name.split(" ").at(-1);
+    return list.length === 1 ? list[0] : list.length === 2 ? `${last(list[0])} and ${last(list[1])}` : `${last(list[0])} et al.`;
+  }
+
+  function dataset(d) {
+    const p = d.paper ?? {};
+    const heading = [authors(p.authors), p.year].filter(Boolean).join(", ") || d.id;
+    const license = d.source ? (d.source.license ?? "none stated") : "not recorded";
+    const pill = d.status === "available"
+      ? `<span class="pill available">${d.structures.toLocaleString()} ${d.structures === 1 ? "structure" : "structures"}</span>`
+      : `<span class="pill">notebook only</span>`;
+    const links = [
+      d.manifest && `<a href="${esc(d.manifest)}">manifest.json</a>`,
+      d.notebook && `<a href="${esc(d.notebook)}">notebook</a>`,
+      d.source?.url && `<a href="${esc(d.source.url)}">original data</a>`,
+    ].filter(Boolean).join("");
+    return `<div class="dataset">
+      <h3>${esc(heading)} ${pill}</h3>
+      ${p.title ? `<div class="subtitle">${p.doi ? `<a href="https://doi.org/${esc(p.doi)}">${esc(p.title)}</a>` : esc(p.title)}</div>` : ""}
+      ${p.journal ? `<div class="muted">${esc(p.journal)}</div>` : ""}
+      <div class="muted">license: <span class="nowrap">${esc(license)}</span> · ${d.status === "available" ? size(d.bytes) : esc(d.reason)}</div>
+      <div class="links">${links}</div>
+      <div class="muted">${esc(d.id)}</div>
+    </div>`;
+  }
+
+  function showDatasets() {
+    const shown = catalog.filter((d) => filter === "all" || (filter === "available") === (d.status === "available"));
+    document.getElementById("datasets").innerHTML = shown.map(dataset).join("");
+    document.getElementById("filters").innerHTML = Object.entries(filters)
+      .map(([key, label]) => `<button data-filter="${key}" class="${key === filter ? "on" : ""}">${label}</button>`).join("");
+  }
+
+  document.getElementById("filters").addEventListener("click", (e) => {
+    if (!e.target.dataset.filter) return;
+    filter = e.target.dataset.filter;
+    showDatasets();
+  });
+
+  async function loadDatasets() {
+    const summary = document.getElementById("summary");
+    try {
+      const res = await fetch("datasets.json");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      // With structures first, then by first author and year.
+      catalog = data.datasets.sort((a, b) => (a.status !== "available") - (b.status !== "available") || a.id.localeCompare(b.id));
+      const available = catalog.filter((d) => d.status === "available");
+      const structures = available.reduce((sum, d) => sum + d.structures, 0);
+      summary.textContent = `${catalog.length} datasets: ${available.length} with structures to download (${structures.toLocaleString()} structures), ` +
+        `${catalog.length - available.length} with a conversion notebook only. Updated ${time(data.generatedAt)}.`;
+      showDatasets();
+    } catch (err) {
+      summary.textContent = `Could not load the datasets (${err.message}).`;
+    }
+  }
+
+  loadDatasets();
 </script>
 </body>
 </html>

@@ -37,3 +37,6 @@ node_modules/
 
 # Python bytecode
 __pycache__/
+
+# the dataset catalog, built with the page
+site/datasets.json

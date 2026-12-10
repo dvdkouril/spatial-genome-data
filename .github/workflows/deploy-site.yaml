@@ -3,9 +3,14 @@ name: Deploy site
 on:
   push:
     branches: [main]
-    paths: # only deploy if the site changed, or the workflow itself changed
+    paths: # only deploy if the site or the datasets changed, or the workflow itself changed
       - "site/**"
+      - "datasets/**"
+      - ".github/scripts/build-catalog.ts"
       - ".github/workflows/deploy-site.yaml"
+  # Daily, after the conversion job (00:30 Europe/Prague) has uploaded new structures.
+  schedule:
+    - cron: "0 6 * * *"
   workflow_dispatch:
 
 # What the GitHub Pages deployment needs from the workflow's token.
@@ -26,6 +31,11 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24  # runs TypeScript directly
+      - name: Build the dataset catalog
+        run: node .github/scripts/build-catalog.ts site/datasets.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
