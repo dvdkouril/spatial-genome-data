@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """The license a dataset's source states, as the "source" block of metadata.json:
     license.py <url> <paper doi>
-prints {"url", "license", "license_from"}. The license is an SPDX id, or null when
-the source states none; it comes only from the source's own metadata (Zenodo,
-figshare, GitHub, OSF, the article's license for a PMC supplement, DataCite as a
-fallback), never from a guess. license_from says where it was found."""
+prints {"url", "license", "license_from"}. The license is an SPDX id (or
+LicenseRef-NCBI-no-restrictions), or null when the source states none; it comes
+only from the source's own metadata (Zenodo, figshare, GitHub, OSF, the
+article's license for a PMC supplement, NCBI's data usage policy for GEO and
+BioProject, DataCite as a fallback), never from a guess. license_from says
+where it was found."""
 import json, re, subprocess, sys
 
 # The spellings the sources use, lower case; anything else is kept as it is.
@@ -19,6 +21,9 @@ SPDX = {
     'cc by': 'CC-BY', 'cc by-sa': 'CC-BY-SA', 'cc by-nc': 'CC-BY-NC',
     'cc by-nc-sa': 'CC-BY-NC-SA', 'cc by-nc-nd': 'CC-BY-NC-ND', 'cc by-nd': 'CC-BY-ND',
 }
+
+# Not an SPDX license: NCBI's data usage policy (GEO, BioProject).
+NCBI = 'LicenseRef-NCBI-no-restrictions'
 
 def spdx(lic):
     return SPDX.get(lic.strip().lower(), lic.strip()) if lic else None
@@ -54,8 +59,12 @@ def license_of(url, doi):
         t = get(f'https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=DOI:%22{doi}%22&format=json&resultType=core')
         lic = t and (json.loads(t)['resultList']['result'] or [{}])[0].get('license')
         return lic or None, "the article's license (Europe PMC)"
-    if 'ncbi.nlm.nih.gov/geo' in url or 'bioproject' in url:
-        return None, 'NCBI places no restrictions; submitters may claim rights'
+    # NCBI grants no license, but places no restrictions on use or distribution
+    # and accepts no data with such restrictions (decided 2026-12-10 to host it).
+    if 'ncbi.nlm.nih.gov/geo' in url:
+        return NCBI, 'GEO disclaimer: NCBI places no restrictions on the use or distribution of GEO data; submitters may claim rights'
+    if 'bioproject' in url:
+        return NCBI, 'NCBI molecular data usage policy: no restrictions on use or distribution; submitters may claim rights'
     if '4dnucleome.org' in url: return None, '4DN data use guidelines (not a license)'
     return None, 'no machine-readable license'
 

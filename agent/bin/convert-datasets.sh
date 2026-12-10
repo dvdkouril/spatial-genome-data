@@ -69,7 +69,7 @@ record() { # folder hash status structures bytes note manifest-url
 # Redistributable: the license in metadata.json is on the allow-list, or the
 # authors gave permission (recorded by hand as license_from).
 allowed() { # metadata.json
-  jq -e '.source | (.license // "" | test("^(CC0-1\\.0|CC-BY(-SA)?(-[0-9.]+)?|MIT|GPL-[23]\\.0-(only|or-later))$"))
+  jq -e '.source | (.license // "" | test("^(CC0-1\\.0|CC-BY(-SA)?(-[0-9.]+)?|MIT|GPL-[23]\\.0-(only|or-later)|LicenseRef-NCBI-no-restrictions)$"))
                    or .license_from == "permission from authors"' "$1" >/dev/null 2>&1
 }
 

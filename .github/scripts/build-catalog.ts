@@ -10,7 +10,7 @@ const CONVERSIONS = "https://pub-af0e26b4990647828ce49fa2a4961a70.r2.dev/convers
 const REPO = "https://github.com/dvdkouril/spatial-genome-data";
 
 // The same allow-list as agent/bin/convert-datasets.sh.
-const REDISTRIBUTABLE = /^(CC0-1\.0|CC-BY(-SA)?(-[0-9.]+)?|MIT|GPL-[23]\.0-(only|or-later))$/;
+const REDISTRIBUTABLE = /^(CC0-1\.0|CC-BY(-SA)?(-[0-9.]+)?|MIT|GPL-[23]\.0-(only|or-later)|LicenseRef-NCBI-no-restrictions)$/;
 
 type Source = { url?: string; license?: string | null; license_from?: string };
 type Metadata = { id?: string; paper?: Record<string, unknown>; source?: Source };

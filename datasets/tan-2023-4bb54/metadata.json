@@ -21,7 +21,7 @@
   },
   "source": {
     "url": "https://www.ncbi.nlm.nih.gov/bioproject/?term=PRJNA933352",
-    "license": null,
-    "license_from": "NCBI places no restrictions; submitters may claim rights"
+    "license": "LicenseRef-NCBI-no-restrictions",
+    "license_from": "NCBI molecular data usage policy: no restrictions on use or distribution; submitters may claim rights"
   }
 }
