@@ -1,0 +1,22 @@
+{
+  "id": "tan-2022-65cc5",
+  "paper": {
+    "doi": "10.1371/journal.pcbi.1009578",
+    "title": "Implementation of residue-level coarse-grained models in GENESIS for large-scale molecular dynamics simulations",
+    "authors": [
+      "Cheng Tan",
+      "Jaewoon Jung",
+      "Chigusa Kobayashi",
+      "Diego Ugarte La Torre",
+      "Shoji Takada",
+      "Yuji Sugita"
+    ],
+    "journal": "PLOS Computational Biology",
+    "year": 2022
+  },
+  "source": {
+    "url": "https://github.com/RikenSugitaLab/cg-development-GENESIS-1.7.0",
+    "license": null,
+    "license_from": "not a repository (organisation page?)"
+  }
+}
