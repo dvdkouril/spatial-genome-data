@@ -1,0 +1,20 @@
+{
+  "id": "li-2026-bedb7",
+  "paper": {
+    "doi": "10.1038/s41467-026-77871-9",
+    "title": "Molecular dynamics guided all-atom reconstruction of cryo-ET maps reveals mechanisms of histone tail mediated chromatin compaction",
+    "authors": [
+      "Shuxiang Li",
+      "Maria J. Aristizabal",
+      "Sergei A. Grigoryev",
+      "Anna R. Panchenko"
+    ],
+    "journal": "Nature Communications",
+    "year": 2026
+  },
+  "source": {
+    "url": "https://doi.org/10.6084/m9.figshare.32399967",
+    "license": "CC-BY-4.0",
+    "license_from": "figshare record metadata; DataCite DOI record"
+  }
+}
